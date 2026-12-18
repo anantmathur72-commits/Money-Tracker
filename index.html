@@ -1268,7 +1268,7 @@ function askLogin(sb){return new Promise(res=>{$('login').hidden=false;setTimeou
  db.doc('config/plan').onSnapshot(s=>{if(s.exists&&okPlan(s.data()))usePlan(clone(s.data()))});
  db.doc('config/xirr').onSnapshot(s=>{if(s.exists){const v=s.data().v;xirr=v&&typeof v==='object'?clone(v):{};render()}});
  db.cached();
- const sync=async()=>{try{await db.pull()}catch{clearTimeout(timer);st.textContent=navigator.onLine?'Could not reach your saved data. Showing the last copy on this device.':'Offline. Showing the last copy on this device.'}};
+ const sync=async()=>{try{await db.pull()}catch(e){clearTimeout(timer);st.textContent=navigator.onLine?'Could not reach your saved data ('+((e&&(e.message||e.code))||'error')+'). Showing the last copy on this device.':'Offline. Showing the last copy on this device.'}};
  await sync();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});addEventListener('online',sync);setInterval(()=>{if(!document.hidden)sync()},60000);
  $('acctNote').textContent='Signed in as '+(session.user.email||'you')+'.';
@@ -1278,7 +1278,7 @@ function askLogin(sb){return new Promise(res=>{$('login').hidden=false;setTimeou
   const d=j&&j.docs&&typeof j.docs==='object'?j.docs:null;if(!d){toast('That file is not a backup.');return}
   const list=Object.entries(d).filter(([p,v])=>/^(expenses\/[\w-]+|config\/(plan|xirr))$/.test(p)&&v&&typeof v==='object');
   if(!list.length){toast('Nothing to import in that file.');return}
-  try{await db.setMany(list);toast('Imported '+list.length+' items')}catch{toast('Import failed. Check your connection and try again.')}};
+  try{await db.setMany(list);toast('Imported '+list.length+' items')}catch(e){toast('Import failed: '+((e&&(e.message||e.code))||'unknown error'))}};
 })();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
