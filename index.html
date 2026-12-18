@@ -376,6 +376,13 @@ form{gap:22px}
 select.sel{appearance:none;-webkit-appearance:none;padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e939a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;font-weight:500;cursor:pointer}
 .dl{font-weight:500;font-size:13px}.dl.up,.dl.dn{color:var(--mute)}.lst .dl{font-size:14px;font-weight:600;color:var(--ink)}
 
+.privb{display:flex;gap:2px;background:var(--card2);border-radius:999px;padding:3px}
+.pb{width:38px;height:38px}.pb svg{width:19px;height:19px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pb .sl{display:none}.pb[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}.pb[aria-pressed=true] svg{stroke:var(--acc)}.pb[aria-pressed=true] .sl{display:inline}
+.privtag{display:none;font-size:12px;font-weight:600;color:var(--tint-ink);background:var(--tint);border-radius:999px;padding:3px 10px;margin-bottom:10px;width:fit-content}
+body.scr .privtag.s,body.hide .privtag.h{display:block}
+@media(max-width:420px){header .wrap{gap:6px}.privb .pb{width:34px;height:34px}.mon b{min-width:40px}.yearsel{padding:0 8px}}
+
 header{padding-top:env(safe-area-inset-top,0px)}.sheet .top{padding-top:env(safe-area-inset-top,0px)}
 #login{display:grid;place-items:center;background:var(--bg);padding:24px 16px}
 #login .card{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 22px;display:grid;gap:14px}
@@ -386,6 +393,7 @@ header{padding-top:env(safe-area-inset-top,0px)}.sheet .top{padding-top:env(safe
 <body>
 <header><div class="wrap">
   <h1><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-5 4 3 8-8" stroke="#3dd6a3" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Money tracker</span></h1>
+  <div class="privb"><button class="ib pb" id="pHide" type="button" aria-pressed="false" title="Hide amounts" aria-label="Hide amounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4" class="sl"/></svg></button><button class="ib pb" id="pScr" type="button" aria-pressed="false" title="Show made-up amounts" aria-label="Show made-up amounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c4 0 6.5 10 11 10H21M3 17h3.5c1.6 0 2.8-1.5 3.8-3.3M14 9.3C15 7.6 16.2 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button></div>
   <select class="yearsel" id="ysel" aria-label="Year"><option>2026</option><option selected>2027</option><option value="all">All years</option></select>
   <div class="mon" id="monNav"><button class="ib" id="prev" aria-label="Previous month">‹</button><b id="mlabel">Jan</b><button class="ib" id="next" aria-label="Next month">›</button></div>
 </div></header>
@@ -396,6 +404,7 @@ header{padding-top:env(safe-area-inset-top,0px)}.sheet .top{padding-top:env(safe
 <div class="hero"><div class="wrap">
   <div>
     <div class="tog" id="per" role="group" aria-label="Period" style="margin-bottom:16px;width:fit-content"><button type="button" id="vMonth" aria-pressed="true">Month</button><button type="button" id="vYtd" aria-pressed="false">Year to date</button><button type="button" id="vYear" aria-pressed="false">Full year</button></div>
+    <div class="privtag s">Made-up amounts</div><div class="privtag h">Amounts hidden</div>
     <div id="hlabel"></div>
     <div class="big" id="hbig"></div>
     <p id="hsub"></p>
@@ -584,7 +593,10 @@ let vm=Math.min(Math.max(cm,0),11);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(n,cur)=>(n<-0.5?'−':'')+(cur==='INR'?'₹'+Math.round(Math.abs(n)).toLocaleString('en-IN'):'AED '+Math.round(Math.abs(n)).toLocaleString('en-US'));
+let PRIV=(()=>{try{return localStorage.getItem('mt-priv')||''}catch{return ''}})(),SF=(()=>{try{return +localStorage.getItem('mt-sf')||1.37}catch{return 1.37}})();
+const pvx=n=>PRIV==='scr'?n*SF:n,HID=()=>PRIV==='hide',DOTS='•••';
+const fmt=(n,cur)=>HID()?(cur==='INR'?'₹':'AED ')+DOTS:fmt0(pvx(n),cur);
+const fmt0=(n,cur)=>(n<-0.5?'−':'')+(cur==='INR'?'₹'+Math.round(Math.abs(n)).toLocaleString('en-IN'):'AED '+Math.round(Math.abs(n)).toLocaleString('en-US'));
 const yOf=d=>typeof d==='string'?+d.slice(0,4):0;
 const mOf=d=>yOf(d)===Y?(+d.slice(5,7))-1:-1;
 const conv=(e,cur)=>{const f=+e.fx||PL.fx;return e.cur===cur?+e.amt:cur==='AED'?e.amt/f:e.amt*f};
@@ -900,7 +912,7 @@ function drawMq(R){
  $('mqFigs').innerHTML=[['key','Interest earned in '+Y+' so far',fmt(intYtd,'AED'),done.length?'Across '+done.length+' finished month'+(done.length>1?'s':''):'No month finished yet'],
   ['','Balance'+(now?' at the end of '+now.n:''),now?fmt(now.r.close,'AED'):fmt(PL.cushOpen,'AED'),now?'Includes interest credited that day':'Opening balance'],
   ['','Expected on 31 Dec '+Y,dec&&dec.close!=null?fmt(dec.close,'AED'):'—','Your logged deposits, then the plan for months to come']].map(([k,l,x,c])=>'<div class="fig '+k+'"><div class="l">'+l+'</div><div class="x">'+x+'</div><div class="c">'+c+'</div></div>').join('');
- const f2=v=>v==null?'–':(Math.round(v*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const f2=v=>v==null?'–':HID()?DOTS:(Math.round(pvx(v)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  $('mqTab').innerHTML='<thead><tr><th>Month</th><th>Opening</th><th>Paid in</th><th>Taken out</th><th>Interest</th><th>Closing</th><th>Your check-in</th></tr></thead><tbody>'+
   rows.map(x=>{const q=x.r;if(!q)return '<tr><td>'+x.n+'</td><td colspan="6" class="fut">–</td></tr>';
    const ck=q.checks.map(c=>{const diff=c.model==null?null:c.v-c.model;return esc(new Date(c.d+'T12:00').getDate()+' '+x.n)+': '+f2(c.v)+(diff!=null&&Math.abs(diff)>=0.5?'<small>'+(diff>0?'+':'−')+f2(Math.abs(diff))+' vs the maths</small>':diff!=null?'<small>Matches</small>':'<small>Starting point</small>')}).join('<br>');
@@ -947,7 +959,7 @@ function drawDetail(rng,lab,R,P,reg){P=P||'o';const fmt_=(v,c)=>fmt(v,CU);const 
   for(const k of order){const f=g[k]/tot,a2=ang+f*2*Math.PI;if(f>=0.9999){donut+='<circle cx="75" cy="75" r="57" fill="none" stroke="'+colOf(k)+'" stroke-width="26"><title>'+esc(k)+': '+fmt_(g[k],'AED')+'</title></circle>';break}
    const s0=ang+gap/2,s1=Math.max(s0+0.001,a2-gap/2),L=s1-s0>Math.PI?1:0,P=(r,t)=>(cx+r*Math.cos(t)).toFixed(2)+' '+(cy+r*Math.sin(t)).toFixed(2);
    donut+='<path d="M'+P(r0,s0)+' A'+r0+' '+r0+' 0 '+L+' 1 '+P(r0,s1)+' L'+P(r1,s1)+' A'+r1+' '+r1+' 0 '+L+' 0 '+P(r1,s0)+' Z" fill="'+colOf(k)+'"><title>'+esc(k)+': '+fmt_(g[k],'AED')+' ('+Math.round(f*100)+'%)</title></path>';ang=a2}
-  donut+='<text x="75" y="72" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">Spent</text><text x="75" y="90" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">'+(tot>=1e4?(tot/1e3).toFixed(1)+'k':Math.round(tot).toLocaleString('en-US'))+'</text></svg>'}
+  donut+='<text x="75" y="72" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">Spent</text><text x="75" y="90" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">'+(HID()?DOTS:(t=>t>=1e4?(t/1e3).toFixed(1)+'k':Math.round(t).toLocaleString('en-US'))(pvx(tot)))+'</text></svg>'}
  const oth=Object.entries((()=>{const o={};for(const [e,v] of sp)if(e.tag&&!TCOL[e.tag])o[e.tag]=(o[e.tag]||0)+v;return o})()).sort((a,b)=>b[1]-a[1]);
  $p('Type').innerHTML='<h3>Spending by type</h3>'+(tot>0.5?'<div class="donut">'+donut+'<div class="lg">'+order.map(k=>'<div><i style="background:'+colOf(k)+'"></i><span>'+esc(k)+'</span><b>'+fmt_(g[k],'AED')+'</b><em>'+Math.round(g[k]/tot*100)+'%</em></div>').join('')+'</div></div>'+
   (oth.length?'<p class="note">Other types: '+oth.map(([k,v])=>esc(k)+' '+fmt_(v,'AED')).join(', ')+'.</p>':'')+(g['Type not set']>0.5?'<p class="note">“Type not set” is spending logged without a type, such as the monthly totals from your 2026 sheet.</p>':''):'<p class="note" style="margin:0">Nothing spent '+esc(lab)+'.</p>');
@@ -988,7 +1000,7 @@ function prevRange(rng){const a0=rng[0],a1=rng[rng.length-1],pad2=n=>String(n).p
  if(view==='month'){const y=a0===0?Y-1:Y,m=a0===0?11:a0-1;return {a:y+'-'+pad2(m+1)+'-01',b:y+'-'+pad2(m+1)+'-'+last(y,m),l:MN[m]+(y!==Y?' '+y:'')}}
  return {a:(Y-1)+'-'+pad2(a0+1)+'-01',b:(Y-1)+'-'+pad2(a1+1)+'-'+last(Y-1,a1),l:(a0===a1?MN[a0]+' ':a0===0&&a1===11?'':MN[a0]+' to '+MN[a1]+' ')+(Y-1)}}
 function drawYearDetail(){const cl=cardList();
- {const M=MN.map((_,i)=>acctRange([i])),n2=v=>Math.abs(v)<0.005?'':(v<0?'−':'')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ {const M=MN.map((_,i)=>acctRange([i])),n2=v=>Math.abs(v)<0.005?'':HID()?DOTS:(v=pvx(v),(v<0?'−':'')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
   const rows=[['Carry forward','carry',1],['Salary','sal',1],['Other income','oinc',1],['Savings and bills','inv',-1],['Subscriptions','subs',-1],['Card and Tabby payments','pay',-1],['Sent to India','xfer',-1],['Global equity','glob',-1],['Misc and other','misc',-1],['Ending balance','end',1]];
   $('yAcct').innerHTML='<table><thead><tr><th></th>'+MN.map((n,i)=>'<th'+(i===cm?' class="now"':'')+'><button type="button" data-ym="'+i+'">'+n+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(([t,k,sg])=>'<tr'+(k==='end'||k==='carry'?' class="tot"':'')+'><td>'+t+'</td>'+M.map((o,i)=>'<td'+(i===cm?' class="now"':'')+'>'+n2(sg*o[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
   $('yAcct').querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>{vm=+b.dataset.ym;view='month';go('uae')})}
@@ -1008,7 +1020,7 @@ function drawMonths(R){
  $('mLeg').innerHTML='<span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--sp);vertical-align:-1px"></i> Spent</span><span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--iv);vertical-align:-1px"></i> Invested and saved</span>';
  const svg=$('mChart'),W=Math.max(300,svg.clientWidth||600),H=220,pl=40,pb=22,pt=6,mx=Math.max(1,...M.map(x=>Math.max(x.sp,x.iv)));
  const step=mx>2e4?1e4:mx>8e3?4e3:mx>4e3?2e3:1e3,top=Math.ceil(mx/step)*step,yv=v=>pt+(H-pt-pb)*(1-v/top),cw=(W-pl)/12,bw=Math.max(3,Math.min(16,(cw-8)/2));
- let o='';for(let v=0;v<=top;v+=step)o+='<line x1="'+pl+'" x2="'+W+'" y1="'+yv(v)+'" y2="'+yv(v)+'" stroke="var(--grid)"/><text x="'+(pl-6)+'" y="'+(yv(v)+4)+'" text-anchor="end" font-size="11" fill="currentColor" opacity=".65">'+(v>=1e3?v/1e3+'k':v)+'</text>';
+ let o='';for(let v=0;v<=top;v+=step)o+='<line x1="'+pl+'" x2="'+W+'" y1="'+yv(v)+'" y2="'+yv(v)+'" stroke="var(--grid)"/><text x="'+(pl-6)+'" y="'+(yv(v)+4)+'" text-anchor="end" font-size="11" fill="currentColor" opacity=".65">'+(HID()?'':(w=>w>=1e3?Math.round(w/100)/10+'k':Math.round(w))(pvx(v)))+'</text>';
  M.forEach((x,i)=>{const cx=pl+cw*i+cw/2;
   const bar=(v,dx,c,l)=>{if(v<0.5)return '';const y=yv(v),h=H-pb-y,r=Math.min(4,bw/2,h);return '<path d="M'+(cx+dx)+' '+(H-pb)+'v'+(-(h-r))+'q0 '+(-r)+' '+r+' '+(-r)+'h'+(bw-2*r)+'q'+r+' 0 '+r+' '+r+'v'+(h-r)+'z" fill="'+c+'"><title>'+MN[i]+' '+Y+' '+l+': '+fmt(v,'AED')+'</title></path>'};
   o+='<g data-m="'+i+'" style="cursor:pointer"><rect x="'+(pl+cw*i)+'" y="0" width="'+cw+'" height="'+H+'" fill="transparent"><title>'+MN[i]+' '+Y+': spent '+fmt(x.sp,'AED')+', invested '+fmt(x.iv,'AED')+'</title></rect>'+bar(x.sp,-bw-1,'var(--sp)','spent')+bar(x.iv,1,'var(--iv)','invested and saved')+
@@ -1056,8 +1068,8 @@ function _oldDrawCards(rng,lab){
  $('cards').innerHTML=cardList().map(c=>'<div class="cat click'+(fpm===c.id?' sel':'')+'" data-pmf="'+esc(c.id)+'"><div class="t"><span class="n">'+esc(c.name)+'</span><span class="v">'+(n[c.id]||0)+' entr'+(n[c.id]===1?'y':'ies')+'</span></div><div style="font-size:24px;font-weight:800;margin-top:4px">'+fmt(t[c.id]||0,'AED')+'</div></div>').join('')+
   (noneN?'<div class="cat"><div class="t"><span class="n">Spending with no card set</span><span class="v">'+noneN+' entr'+(noneN===1?'y':'ies')+'</span></div><div style="font-size:24px;font-weight:800;margin-top:4px">'+fmt(none,'AED')+'</div></div>':'');
 }
-const f2=v=>(v<-0.005?'−':'')+'AED '+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const kf=(v,cur)=>{const a=Math.abs(v),p=cur==='INR'?'₹':'';return a<0.5?'–':p+(a>=10000?Math.round(a/1000)+'k':a>=1000?(Math.round(a/100)/10)+'k':Math.round(a))};
+const f2=v=>HID()?'AED '+DOTS:(v=pvx(v),(v<-0.005?'−':'')+'AED '+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+const kf=(v,cur)=>{if(HID())return DOTS;v=pvx(v);const a=Math.abs(v),p=cur==='INR'?'₹':'';return a<0.5?'–':p+(a>=10000?Math.round(a/1000)+'k':a>=1000?(Math.round(a/100)/10)+'k':Math.round(a))};
 function drawYear(R){
  $('y1h').textContent='Spending by month, '+Y;
  const sM=i=>R.tot('spend',null,i),pM=i=>R.tot('spend',null,i,true);
@@ -1222,6 +1234,13 @@ $('edSave').onclick=async()=>{
  draft.v=4;const p=draft,old=clone(PL);closeEd();
  if(await savePlan(p))toast('Plan saved',()=>savePlan(old));
 };
+
+// ---------- privacy toggles (display only) ----------
+function setPriv(m){PRIV=m;if(m==='scr'){SF=Math.round((0.55+Math.random()*1.1)*1000)/1000;if(Math.abs(SF-1)<0.12)SF+=0.25}
+ try{localStorage.setItem('mt-priv',m);localStorage.setItem('mt-sf',SF)}catch{}
+ $('pHide').setAttribute('aria-pressed',m==='hide');$('pScr').setAttribute('aria-pressed',m==='scr');document.body.classList.toggle('hide',m==='hide');document.body.classList.toggle('scr',m==='scr');render()}
+$('pHide').onclick=()=>setPriv(PRIV==='hide'?'':'hide');$('pScr').onclick=()=>setPriv(PRIV==='scr'?'':'scr');
+$('pHide').setAttribute('aria-pressed',PRIV==='hide');$('pScr').setAttribute('aria-pressed',PRIV==='scr');document.body.classList.toggle('hide',PRIV==='hide');document.body.classList.toggle('scr',PRIV==='scr');
 
 // ---------- boot ----------
 const hot=window.claude?.hot;
